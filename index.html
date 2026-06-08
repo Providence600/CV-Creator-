@@ -1,0 +1,2362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CV Forge - Professional Real-Time CV Builder</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- html2pdf.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <style>
+    /* Reset and Core Variables */
+    :root {
+      --bg-dark: #0f172a;
+      --bg-card: #1e293b;
+      --border-color: #334155;
+      --text-light: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --workspace-bg: #0b0f19;
+      
+      /* Print A4 Sheet defaults */
+      --preview-bg: #ffffff;
+      --cv-text: #1e293b;
+      --cv-text-muted: #64748b;
+      --cv-primary: #1e3a8a; /* Navy by default */
+      --cv-primary-light: #eff6ff;
+      --cv-primary-dark: #172554;
+      --cv-font: 'Inter', sans-serif;
+      --cv-sidebar-bg: #f8fafc;
+      --cv-border: #e2e8f0;
+      
+      /* Control slider custom variable */
+      --zoom-factor: 0.9;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-light);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-dark);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--primary);
+    }
+
+    /* Main Dashboard Layout */
+    .app-container {
+      display: grid;
+      grid-template-columns: 480px 1fr;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+    }
+
+    @media (max-width: 1024px) {
+      .app-container {
+        grid-template-columns: 1fr;
+        height: auto;
+        overflow: auto;
+      }
+    }
+
+    /* Left Panel: Builder Controls */
+    .builder-panel {
+      background-color: var(--bg-dark);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow-y: auto;
+    }
+
+    .builder-header {
+      padding: 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+      background-color: rgba(30, 41, 59, 0.5);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: #3b82f6;
+    }
+
+    .brand-title span {
+      color: var(--text-light);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .btn-secondary {
+      background-color: var(--border-color);
+      color: var(--text-light);
+      border: none;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.375rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: all 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      background-color: #475569;
+    }
+
+    .btn-danger-outline {
+      background-color: transparent;
+      color: var(--danger);
+      border: 1px solid var(--danger);
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.375rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: all 0.2s ease;
+    }
+
+    .btn-danger-outline:hover {
+      background-color: rgba(239, 68, 68, 0.1);
+    }
+
+    /* Accordion Panels */
+    .accordion-list {
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding-bottom: 3rem;
+    }
+
+    .accordion-item {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 0.5rem;
+      overflow: hidden;
+      transition: border-color 0.2s ease;
+    }
+
+    .accordion-item:focus-within {
+      border-color: var(--primary);
+    }
+
+    .accordion-header {
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 1rem 1.25rem;
+      color: var(--text-light);
+      font-size: 0.95rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+      text-align: left;
+    }
+
+    .accordion-header:hover {
+      background-color: rgba(255, 255, 255, 0.02);
+    }
+
+    .accordion-header-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .accordion-icon {
+      color: var(--primary);
+      transition: transform 0.2s ease;
+    }
+
+    .accordion-arrow {
+      color: var(--text-muted);
+      transition: transform 0.2s ease;
+    }
+
+    .accordion-item.collapsed .accordion-arrow {
+      transform: rotate(-90deg);
+    }
+
+    .accordion-content {
+      padding: 0 1.25rem 1.25rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      border-top: 1px solid transparent;
+      max-height: 2000px;
+      opacity: 1;
+      transition: max-height 0.35s ease, opacity 0.35s ease, padding 0.35s ease;
+    }
+
+    .accordion-item.collapsed .accordion-content {
+      max-height: 0;
+      opacity: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      overflow: hidden;
+      border-top: none;
+    }
+
+    /* Form Fields */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .form-group-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    label {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="tel"],
+    select,
+    textarea {
+      background-color: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border-color);
+      border-radius: 0.375rem;
+      padding: 0.625rem 0.8rem;
+      color: var(--text-light);
+      font-family: inherit;
+      font-size: 0.9rem;
+      transition: all 0.2s ease;
+      width: 100%;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+      background-color: rgba(15, 23, 42, 0.9);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 90px;
+    }
+
+    /* Photo Uploader Styling */
+    .photo-upload-container {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.5rem;
+      background-color: rgba(15, 23, 42, 0.3);
+      border: 1px dashed var(--border-color);
+      border-radius: 0.375rem;
+    }
+
+    .photo-preview-slot {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background-color: var(--border-color);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--border-color);
+      flex-shrink: 0;
+    }
+
+    .photo-preview-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .photo-preview-slot i {
+      color: var(--text-muted);
+    }
+
+    .photo-upload-input-wrap {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .photo-upload-label {
+      font-size: 0.85rem;
+      color: var(--primary);
+      cursor: pointer;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .photo-upload-label:hover {
+      text-decoration: underline;
+    }
+
+    .photo-upload-input-wrap span {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .btn-remove-photo {
+      background: none;
+      border: none;
+      color: var(--danger);
+      font-size: 0.75rem;
+      cursor: pointer;
+      text-align: left;
+      width: fit-content;
+    }
+
+    /* Dynamic Lists Controller */
+    .dynamic-list-container {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .dynamic-item-card {
+      background-color: rgba(15, 23, 42, 0.4);
+      border: 1px solid var(--border-color);
+      border-radius: 0.375rem;
+      padding: 0.85rem;
+      position: relative;
+      animation: slideDown 0.25s ease-out;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .dynamic-item-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      padding-bottom: 0.4rem;
+    }
+
+    .dynamic-item-card-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .btn-delete-item {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0.2rem;
+      border-radius: 0.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .btn-delete-item:hover {
+      color: var(--danger);
+      background-color: rgba(239, 68, 68, 0.1);
+    }
+
+    .btn-add-item {
+      background-color: rgba(59, 130, 246, 0.1);
+      color: var(--primary);
+      border: 1px dashed var(--primary);
+      padding: 0.625rem;
+      border-radius: 0.375rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      transition: all 0.2s ease;
+    }
+
+    .btn-add-item:hover {
+      background-color: rgba(59, 130, 246, 0.2);
+    }
+
+    /* Style Customizer Controls */
+    .style-picker-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.5rem;
+    }
+
+    .color-swatch {
+      width: 100%;
+      height: 36px;
+      border-radius: 0.375rem;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+      position: relative;
+    }
+
+    .color-swatch.active {
+      border-color: var(--text-light);
+      transform: scale(1.05);
+    }
+
+    .color-swatch::after {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      border-radius: 0.25rem;
+      background-color: inherit;
+    }
+
+    .swatch-navy { background-color: #1e3a8a; }
+    .swatch-burgundy { background-color: #701a27; }
+    .swatch-emerald { background-color: #064e3b; }
+    .swatch-slate { background-color: #475569; }
+    .swatch-charcoal { background-color: #1e293b; }
+
+    .font-selector-grid,
+    .shape-selector-grid,
+    .template-selector-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+    }
+
+    .template-selector-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .customizer-btn {
+      background-color: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      padding: 0.6rem 0.4rem;
+      border-radius: 0.375rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s ease;
+    }
+
+    .customizer-btn.active {
+      background-color: var(--primary);
+      border-color: var(--primary);
+      color: var(--text-light);
+    }
+
+    .customizer-btn:hover:not(.active) {
+      border-color: #475569;
+      color: var(--text-light);
+    }
+
+    /* Right Panel: CV Preview Workspace */
+    .preview-panel {
+      background-color: var(--workspace-bg);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .preview-toolbar {
+      padding: 1rem 2rem;
+      background-color: rgba(15, 23, 42, 0.8);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 5;
+    }
+
+    .toolbar-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    /* Zoom control */
+    .zoom-control {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .zoom-control span {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      min-width: 32px;
+      text-align: right;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--border-color);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--primary);
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--text-light);
+      border: none;
+      padding: 0.625rem 1.25rem;
+      border-radius: 0.375rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.2);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+      box-shadow: 0 4px 12px -1px rgba(59, 130, 246, 0.4);
+    }
+
+    /* Interactive Preview Container & Paper */
+    .preview-viewport {
+      flex-grow: 1;
+      overflow: auto;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 2.5rem;
+      background-color: var(--workspace-bg);
+      position: relative;
+    }
+
+    .cv-container-outer {
+      /* Fixed container to anchor the scaling anchor point */
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      transform-origin: top center;
+      transform: scale(var(--zoom-factor));
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* A4 Sheet specs and shadows */
+    .cv-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background-color: var(--preview-bg);
+      color: var(--cv-text);
+      font-family: var(--cv-font);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      border-radius: 4px;
+      padding: 0;
+      position: relative;
+      overflow: hidden;
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+
+    /* ========================================= */
+    /*   CV TEMPLATE 1: EXECUTIVE (SIDEBAR)     */
+    /* ========================================= */
+    .template-executive {
+      display: grid;
+      grid-template-columns: 72mm 138mm;
+      min-height: 297mm;
+    }
+
+    .template-executive .sidebar {
+      background-color: var(--cv-sidebar-bg);
+      border-right: 1px solid var(--cv-border);
+      padding: 2.25rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .template-executive .main-content {
+      padding: 2.5rem 2.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    /* ========================================= */
+    /*   CV TEMPLATE 2: MINIMALIST (1 COLUMN)   */
+    /* ========================================= */
+    .template-minimalist {
+      padding: 3rem 2.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2.25rem;
+      min-height: 297mm;
+    }
+
+    /* ========================================= */
+    /*   CV TEMPLATE 3: CREATIVE (TOP HEADER)   */
+    /* ========================================= */
+    .template-creative {
+      display: flex;
+      flex-direction: column;
+      min-height: 297mm;
+    }
+
+    .template-creative .header-banner {
+      background-color: var(--cv-primary);
+      color: #ffffff;
+      padding: 2.5rem;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .template-creative .header-banner-left {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .template-creative .header-banner-left h1 {
+      color: #ffffff;
+      margin: 0;
+    }
+
+    .template-creative .header-banner-left .job-title {
+      color: var(--cv-primary-light);
+      font-weight: 500;
+    }
+
+    .template-creative .header-banner-right .photo-frame {
+      border: 3px solid #ffffff;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    .template-creative .banner-contact-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem 1.5rem;
+      font-size: 0.85rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+      padding-top: 0.8rem;
+      margin-top: 0.4rem;
+    }
+
+    .template-creative .banner-contact-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .template-creative .banner-contact-item i {
+      width: 14px;
+      height: 14px;
+      opacity: 0.8;
+    }
+
+    .template-creative .bottom-section {
+      display: grid;
+      grid-template-columns: 65mm 145mm;
+      flex-grow: 1;
+    }
+
+    .template-creative .left-col {
+      background-color: var(--cv-sidebar-bg);
+      border-right: 1px solid var(--cv-border);
+      padding: 2rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .template-creative .right-col {
+      padding: 2rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+
+    /* ========================================= */
+    /*   GENERIC CV ELEMENT SUB-COMPONENTS      */
+    /* ========================================= */
+
+    /* Headshot Frame */
+    .photo-frame {
+      width: 110px;
+      height: 110px;
+      overflow: hidden;
+      background-color: #f1f5f9;
+      border: 1px solid var(--cv-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 0.5rem;
+      align-self: center;
+      flex-shrink: 0;
+    }
+
+    .photo-circle .photo-frame {
+      border-radius: 50%;
+    }
+
+    .photo-square .photo-frame {
+      border-radius: 6px;
+    }
+
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* Headings */
+    h1 {
+      font-size: 2.25rem;
+      font-weight: 700;
+      color: var(--cv-primary-dark);
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .job-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--cv-primary);
+      letter-spacing: 0.02em;
+    }
+
+    .cv-section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--cv-primary);
+      border-bottom: 1.5px solid var(--cv-primary);
+      padding-bottom: 0.35rem;
+      margin-bottom: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .cv-section-title i {
+      color: var(--cv-primary);
+      width: 16px;
+      height: 16px;
+    }
+
+    /* Contact Details block */
+    .contact-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      font-size: 0.85rem;
+    }
+
+    .contact-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      color: var(--cv-text);
+      text-decoration: none;
+    }
+
+    .contact-item i {
+      color: var(--cv-primary);
+      margin-top: 2px;
+      flex-shrink: 0;
+      width: 14px;
+      height: 14px;
+    }
+
+    /* Timelines and Lists */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .timeline-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .timeline-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .timeline-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--cv-text);
+    }
+
+    .timeline-subtitle {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--cv-primary);
+    }
+
+    .timeline-date {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--cv-text-muted);
+      background-color: var(--cv-primary-light);
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .timeline-details {
+      font-size: 0.85rem;
+      color: var(--cv-text);
+      padding-left: 1.2rem;
+      margin-top: 0.25rem;
+    }
+
+    .timeline-details li {
+      margin-bottom: 0.35rem;
+    }
+
+    .timeline-details li:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Simple Lists */
+    .simple-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .simple-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .simple-item-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--cv-text);
+    }
+
+    .simple-item-subtitle {
+      font-size: 0.8rem;
+      color: var(--cv-text-muted);
+    }
+
+    /* Skills Badges */
+    .skills-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .skill-badge {
+      font-size: 0.8rem;
+      font-weight: 500;
+      background-color: #ffffff;
+      color: var(--cv-primary);
+      border: 1px solid var(--cv-primary);
+      padding: 0.2rem 0.55rem;
+      border-radius: 4px;
+      transition: all 0.2s ease;
+    }
+
+    /* Executive Theme custom sidebar badges */
+    .template-executive .sidebar .skill-badge,
+    .template-creative .left-col .skill-badge {
+      background-color: var(--cv-primary-light);
+      border-color: transparent;
+    }
+
+    /* ========================================= */
+    /*   MINIMALIST SPECIFIC STYLING            */
+    /* ========================================= */
+    .template-minimalist h1 {
+      text-align: center;
+      margin-bottom: 0.25rem;
+    }
+
+    .template-minimalist .job-title {
+      text-align: center;
+      margin-bottom: 0.75rem;
+    }
+
+    .template-minimalist .contact-horizontal {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1.5rem;
+      font-size: 0.85rem;
+      border-top: 1px solid var(--cv-border);
+      border-bottom: 1px solid var(--cv-border);
+      padding: 0.6rem 0;
+      margin-bottom: 1.5rem;
+    }
+
+    .template-minimalist .contact-horizontal a {
+      color: var(--cv-text);
+      text-decoration: none;
+    }
+
+    /* Active Theme/Font Swappers in Preview */
+    .font-inter { --cv-font: 'Inter', sans-serif; }
+    .font-playfair { --cv-font: 'Playfair Display', serif; }
+    .font-outfit { --cv-font: 'Outfit', sans-serif; }
+
+    /* Theme Palette definitions */
+    .theme-navy {
+      --cv-primary: #1e3a8a;
+      --cv-primary-light: #eff6ff;
+      --cv-primary-dark: #1e293b;
+      --cv-sidebar-bg: #f8fafc;
+    }
+    .theme-burgundy {
+      --cv-primary: #881337;
+      --cv-primary-light: #fff1f2;
+      --cv-primary-dark: #3b0712;
+      --cv-sidebar-bg: #fffbfb;
+    }
+    .theme-emerald {
+      --cv-primary: #064e3b;
+      --cv-primary-light: #ecfdf5;
+      --cv-primary-dark: #022c22;
+      --cv-sidebar-bg: #f6fdfa;
+    }
+    .theme-slate {
+      --cv-primary: #475569;
+      --cv-primary-light: #f1f5f9;
+      --cv-primary-dark: #0f172a;
+      --cv-sidebar-bg: #f8fafc;
+    }
+    .theme-charcoal {
+      --cv-primary: #1e293b;
+      --cv-primary-light: #f1f5f9;
+      --cv-primary-dark: #020617;
+      --cv-sidebar-bg: #f8fafc;
+    }
+
+    /* A4 Preview PDF Hidden Clone Container */
+    #pdf-hidden-container {
+      position: absolute;
+      left: -9999px;
+      top: -9999px;
+      width: 210mm;
+      min-height: 297mm;
+      background-color: white;
+    }
+
+    /* Print Stylesheets */
+    @media print {
+      body {
+        background: white !important;
+        color: black !important;
+      }
+      
+      .builder-panel,
+      .preview-toolbar,
+      .preview-viewport::before,
+      .preview-viewport::after {
+        display: none !important;
+      }
+
+      .app-container {
+        display: block !important;
+        height: auto !important;
+        width: 100% !important;
+        overflow: visible !important;
+      }
+
+      .preview-viewport {
+        padding: 0 !important;
+        margin: 0 !important;
+        background: transparent !important;
+        overflow: visible !important;
+        height: auto !important;
+        display: block !important;
+      }
+
+      .cv-container-outer {
+        transform: none !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+      }
+
+      .cv-sheet {
+        box-shadow: none !important;
+        width: 210mm !important;
+        height: 297mm !important;
+        page-break-after: always;
+        overflow: visible !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- LEFT PANEL: FORM BUILDER -->
+    <div class="builder-panel">
+      
+      <!-- Builder Header -->
+      <div class="builder-header">
+        <h1 class="brand-title">
+          <i data-lucide="file-badge"></i> CV<span>Forge</span>
+        </h1>
+        <div class="header-actions">
+          <button class="btn-secondary" id="btn-load-sample" title="Load real professional data into the builder">
+            <i data-lucide="database"></i> Sample
+          </button>
+          <button class="btn-danger-outline" id="btn-reset" title="Clear all text fields and start clean">
+            <i data-lucide="refresh-cw"></i> Reset
+          </button>
+        </div>
+      </div>
+      
+      <!-- Accordion Form List -->
+      <div class="accordion-list">
+        
+        <!-- Accordion Section 1: Template Selection & Settings -->
+        <div class="accordion-item" id="accordion-settings">
+          <button class="accordion-header" onclick="toggleAccordion('accordion-settings')">
+            <div class="accordion-header-left">
+              <i data-lucide="palette" class="accordion-icon"></i>
+              <span>Design & Templates</span>
+            </div>
+            <i data-lucide="chevron-down" class="accordion-arrow"></i>
+          </button>
+          <div class="accordion-content">
+            <!-- Templates -->
+            <div class="form-group">
+              <label>Select Template Layout</label>
+              <div class="template-selector-grid">
+                <button class="customizer-btn active" data-template="executive" onclick="setTemplate('executive')">Executive</button>
+                <button class="customizer-btn" data-template="minimalist" onclick="setTemplate('minimalist')">Minimalist</button>
+                <button class="customizer-btn" data-template="creative" onclick="setTemplate('creative')">Creative</button>
+              </div>
+            </div>
+            <!-- Theme Colors -->
+            <div class="form-group">
+              <label>Theme Color Palette</label>
+              <div class="style-picker-grid">
+                <button class="color-swatch swatch-navy active" data-theme="navy" onclick="setTheme('navy')" title="Navy"></button>
+                <button class="color-swatch swatch-burgundy" data-theme="burgundy" onclick="setTheme('burgundy')" title="Burgundy"></button>
+                <button class="color-swatch swatch-emerald" data-theme="emerald" onclick="setTheme('emerald')" title="Emerald"></button>
+                <button class="color-swatch swatch-slate" data-theme="slate" onclick="setTheme('slate')" title="Slate Gray"></button>
+                <button class="color-swatch swatch-charcoal" data-theme="charcoal" onclick="setTheme('charcoal')" title="Charcoal"></button>
+              </div>
+            </div>
+            <!-- Fonts -->
+            <div class="form-group">
+              <label>Typography Font Family</label>
+              <div class="font-selector-grid">
+                <button class="customizer-btn active" data-font="inter" onclick="setFont('inter')">Inter</button>
+                <button class="customizer-btn" data-font="playfair" onclick="setFont('playfair')">Playfair</button>
+                <button class="customizer-btn" data-font="outfit" onclick="setFont('outfit')">Outfit</button>
+              </div>
+            </div>
+            <!-- Photo Settings -->
+            <div class="form-group">
+              <label>Photo Corner Frame</label>
+              <div class="shape-selector-grid">
+                <button class="customizer-btn active" data-shape="circle" onclick="setPhotoShape('circle')">Circle</button>
+                <button class="customizer-btn" data-shape="square" onclick="setPhotoShape('square')">Square</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Accordion Section 2: Personal Details -->
+        <div class="accordion-item" id="accordion-personal">
+          <button class="accordion-header" onclick="toggleAccordion('accordion-personal')">
+            <div class="accordion-header-left">
+              <i data-lucide="user" class="accordion-icon"></i>
+              <span>Personal Details</span>
+            </div>
+            <i data-lucide="chevron-down" class="accordion-arrow"></i>
+          </button>
+          <div class="accordion-content">
+            <div class="form-group">
+              <label for="input-fullName">Full Name</label>
+              <input type="text" id="input-fullName" placeholder="e.g. Alexander Wright" oninput="updateField('personal', 'fullName', this.value)">
+            </div>
+            <div class="form-group">
+              <label for="input-jobTitle">Job Title</label>
+              <input type="text" id="input-jobTitle" placeholder="e.g. Senior Software Architect" oninput="updateField('personal', 'jobTitle', this.value)">
+            </div>
+            
+            <!-- Photo Upload Box -->
+            <div class="form-group">
+              <label>Profile Picture</label>
+              <div class="photo-upload-container">
+                <div class="photo-preview-slot" id="photo-preview-box">
+                  <i data-lucide="camera" id="photo-preview-placeholder"></i>
+                </div>
+                <div class="photo-upload-input-wrap">
+                  <label class="photo-upload-label" for="photo-file-input">
+                    <i data-lucide="upload-cloud"></i> Upload Photo
+                  </label>
+                  <input type="file" id="photo-file-input" style="display: none;" accept="image/*" onchange="handlePhotoUpload(event)">
+                  <span>JPG, PNG. Max 2MB.</span>
+                  <button class="btn-remove-photo" id="btn-remove-photo" style="display: none;" onclick="removePhoto()">Remove Photo</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group-row">
+              <div class="form-group">
+                <label for="input-email">Email</label>
+                <input type="email" id="input-email" placeholder="alexander@techmail.com" oninput="updateField('personal', 'email', this.value)">
+              </div>
+              <div class="form-group">
+                <label for="input-phone">Phone Number</label>
+                <input type="tel" id="input-phone" placeholder="+1 (555) 019-2834" oninput="updateField('personal', 'phone', this.value)">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="input-location">Location</label>
+              <input type="text" id="input-location" placeholder="e.g. San Francisco, CA" oninput="updateField('personal', 'location', this.value)">
+            </div>
+            <div class="form-group">
+              <label for="input-summary">Professional Summary</label>
+              <textarea id="input-summary" placeholder="Write a short summary introducing yourself, your experience, and your career trajectory..." oninput="updateField('personal', 'summary', this.value)"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Accordion Section 3: Work Experience -->
+        <div class="accordion-item" id="accordion-experience">
+          <button class="accordion-header" onclick="toggleAccordion('accordion-experience')">
+            <div class="accordion-header-left">
+              <i data-lucide="briefcase" class="accordion-icon"></i>
+              <span>Work Experience</span>
+            </div>
+            <i data-lucide="chevron-down" class="accordion-arrow"></i>
+          </button>
+          <div class="accordion-content">
+            <div id="experience-list-builder" class="dynamic-list-container">
+              <!-- Dynamically populated experience blocks -->
+            </div>
+            <button class="btn-add-item" onclick="addNewExperience()">
+              <i data-lucide="plus-circle"></i> Add Experience
+            </button>
+          </div>
+        </div>
+
+        <!-- Accordion Section 4: Education -->
+        <div class="accordion-item" id="accordion-education">
+          <button class="accordion-header" onclick="toggleAccordion('accordion-education')">
+            <div class="accordion-header-left">
+              <i data-lucide="graduation-cap" class="accordion-icon"></i>
+              <span>Education</span>
+            </div>
+            <i data-lucide="chevron-down" class="accordion-arrow"></i>
+          </button>
+          <div class="accordion-content">
+            <div id="education-list-builder" class="dynamic-list-container">
+              <!-- Dynamically populated education blocks -->
+            </div>
+            <button class="btn-add-item" onclick="addNewEducation()">
+              <i data-lucide="plus-circle"></i> Add Education
+            </button>
+          </div>
+        </div>
+
+        <!-- Accordion Section 5: Skills -->
+        <div class="accordion-item" id="accordion-skills">
+          <button class="accordion-header" onclick="toggleAccordion('accordion-skills')">
+            <div class="accordion-header-left">
+              <i data-lucide="wrench" class="accordion-icon"></i>
+              <span>Skills (Comma-separated)</span>
+            </div>
+            <i data-lucide="chevron-down" class="accordion-arrow"></i>
+          </button>
+          <div class="accordion-content">
+            <div class="form-group">
+              <label for="input-skills">Key Competencies</label>
+              <textarea id="input-skills" placeholder="JavaScript, React, Node.js, Cloud Architectures, Agile, Team Leadership" oninput="updateSkills(this.value)"></textarea>
+              <span style="font-size: 0.75rem; color: var(--text-muted);">Separate skills with commas. They will render as clean, elegant badges.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Accordion Section 6: Languages (Optional) -->
+        <div class="accordion-item" id="accordion-languages">
+          <button class="accordion-header" onclick="toggleAccordion('accordion-languages')">
+            <div class="accordion-header-left">
+              <i data-lucide="languages" class="accordion-icon"></i>
+              <span>Languages</span>
+            </div>
+            <i data-lucide="chevron-down" class="accordion-arrow"></i>
+          </button>
+          <div class="accordion-content">
+            <div id="languages-list-builder" class="dynamic-list-container">
+              <!-- Dynamically populated languages blocks -->
+            </div>
+            <button class="btn-add-item" onclick="addNewLanguage()">
+              <i data-lucide="plus-circle"></i> Add Language
+            </button>
+          </div>
+        </div>
+
+        <!-- Accordion Section 7: Certifications (Optional) -->
+        <div class="accordion-item" id="accordion-certifications">
+          <button class="accordion-header" onclick="toggleAccordion('accordion-certifications')">
+            <div class="accordion-header-left">
+              <i data-lucide="award" class="accordion-icon"></i>
+              <span>Certifications</span>
+            </div>
+            <i data-lucide="chevron-down" class="accordion-arrow"></i>
+          </button>
+          <div class="accordion-content">
+            <div id="certifications-list-builder" class="dynamic-list-container">
+              <!-- Dynamically populated certifications blocks -->
+            </div>
+            <button class="btn-add-item" onclick="addNewCertification()">
+              <i data-lucide="plus-circle"></i> Add Certification
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    
+    <!-- RIGHT PANEL: LIVE CV PREVIEW -->
+    <div class="preview-panel">
+      
+      <!-- Preview Toolbar -->
+      <div class="preview-toolbar">
+        <div class="toolbar-title">
+          <i data-lucide="eye"></i> Live CV Preview
+        </div>
+        <div class="toolbar-actions">
+          
+          <!-- Zoom Controller -->
+          <div class="zoom-control">
+            <i data-lucide="zoom-out" style="cursor: pointer; color: var(--text-muted);" onclick="adjustZoom(-0.05)"></i>
+            <input type="range" id="zoom-range" min="0.4" max="1.5" step="0.05" value="0.9" oninput="setZoom(parseFloat(this.value))">
+            <i data-lucide="zoom-in" style="cursor: pointer; color: var(--text-muted);" onclick="adjustZoom(0.05)"></i>
+            <span id="zoom-percentage">90%</span>
+          </div>
+
+          <!-- Download Options -->
+          <button class="btn-secondary" onclick="window.print()" title="Print CV or Save as PDF via native browser dialog">
+            <i data-lucide="printer"></i> Print Dialog
+          </button>
+          <button class="btn-primary" onclick="downloadPDF()" title="Instantly render and download standard PDF layout">
+            <i data-lucide="download"></i> Download PDF
+          </button>
+        </div>
+      </div>
+      
+      <!-- Scrollable Preview Viewport -->
+      <div class="preview-viewport">
+        <div class="cv-container-outer" id="cv-container-scaler">
+          
+          <!-- Realistic CV Sheet Paper -->
+          <div id="cv-preview-paper" class="cv-sheet theme-navy font-inter photo-circle">
+            <!-- Rendered HTML will be injected here dynamically -->
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- A4 Hidden Container for html2pdf (prevents canvas scaling shifts) -->
+  <div id="pdf-hidden-container"></div>
+
+  <!-- JavaScript Implementation -->
+  <script>
+    // State management
+    let state = {
+      personal: {
+        fullName: '',
+        jobTitle: '',
+        email: '',
+        phone: '',
+        location: '',
+        summary: '',
+        photo: ''
+      },
+      experience: [],
+      education: [],
+      skills: [],
+      languages: [],
+      certifications: [],
+      settings: {
+        template: 'executive',
+        theme: 'navy',
+        font: 'inter',
+        photoShape: 'circle'
+      }
+    };
+
+    // Professional Sample Data
+    const sampleData = {
+      personal: {
+        fullName: 'Alexander Wright',
+        jobTitle: 'Senior Software Architect',
+        email: 'alexander.wright@techmail.com',
+        phone: '+1 (555) 019-2834',
+        location: 'San Francisco, CA',
+        summary: 'Innovative Software Architect with 8+ years of experience designing and building scalable cloud-native applications. Specializing in microservices, distributed systems, and real-time data pipelines. Proven track record of leading cross-functional engineering teams, optimizing application performance, and accelerating software delivery lifecycles.',
+        photo: '' // Loaded via dummy SVG path in rendering fallback
+      },
+      experience: [
+        {
+          id: 'exp-1',
+          company: 'CloudScale Solutions',
+          role: 'Principal Engineer',
+          dates: 'Jan 2022 - Present',
+          bullets: 'Led the migration of a legacy monolithic enterprise platform to a Kubernetes-based microservices architecture, reducing cloud infrastructure costs by 35%.\nArchitected a real-time event streaming system processing over 10M transactions per day using Node.js and Apache Kafka.\nMentored 12+ junior and mid-level developers, establishing robust guidelines in CI/CD pipeline automation, automated unit testing, and clean code principles.'
+        },
+        {
+          id: 'exp-2',
+          company: 'WebCore Systems',
+          role: 'Senior Full Stack Developer',
+          dates: 'Mar 2018 - Dec 2021',
+          bullets: 'Designed and implemented interactive real-time data visualization dashboards using React and D3.js, increasing customer engagement metrics by 20%.\nOptimized SQL query execution and database indexing, cutting api response latency by 40%.\nCoordinated with product managers to deliver 5+ key features on time, aligning with agile software delivery standards.'
+        }
+      ],
+      education: [
+        {
+          id: 'edu-1',
+          degree: 'M.S. in Computer Science',
+          institution: 'Stanford University',
+          year: '2018'
+        },
+        {
+          id: 'edu-2',
+          degree: 'B.S. in Software Engineering',
+          institution: 'UC Berkeley',
+          year: '2016'
+        }
+      ],
+      skills: ['JavaScript', 'TypeScript', 'React', 'Node.js', 'Python', 'AWS', 'Docker', 'Kubernetes', 'GraphQL', 'SQL', 'System Design', 'Agile Methodologies'],
+      languages: [
+        { id: 'lang-1', name: 'English', level: 'Native' },
+        { id: 'lang-2', name: 'Spanish', level: 'Conversational' }
+      ],
+      certifications: [
+        { id: 'cert-1', title: 'AWS Certified Solutions Architect', authority: 'Amazon Web Services', year: '2024' },
+        { id: 'cert-2', title: 'Certified ScrumMaster (CSM)', authority: 'Scrum Alliance', year: '2023' }
+      ],
+      settings: {
+        template: 'executive',
+        theme: 'navy',
+        font: 'inter',
+        photoShape: 'circle'
+      }
+    };
+
+    // Initialize application on load
+    window.addEventListener('DOMContentLoaded', () => {
+      loadDraft();
+      
+      // Setup window resize hook to autofit zoom on mobile/tablets
+      window.addEventListener('resize', autoFitZoom);
+      autoFitZoom();
+
+      // Initialize Lucide icons
+      lucide.createIcons();
+    });
+
+    // Auto-fit Zoom relative to right viewport size
+    function autoFitZoom() {
+      if (window.innerWidth <= 1024) {
+        setZoom(0.5);
+      } else {
+        const viewportWidth = document.querySelector('.preview-viewport').clientWidth;
+        // Target sizing: width of sheet is 210mm (approx 794px in standard 96dpi)
+        const targetWidth = 794;
+        const padding = 80;
+        let idealZoom = (viewportWidth - padding) / targetWidth;
+        // Clamp between 0.5 and 1.1
+        idealZoom = Math.min(Math.max(idealZoom, 0.5), 1.1);
+        setZoom(parseFloat(idealZoom.toFixed(2)));
+      }
+    }
+
+    // Zoom Functions
+    function setZoom(value) {
+      value = Math.min(Math.max(value, 0.4), 1.5);
+      document.documentElement.style.setProperty('--zoom-factor', value);
+      document.getElementById('zoom-range').value = value;
+      document.getElementById('zoom-percentage').innerText = `${Math.round(value * 100)}%`;
+    }
+
+    function adjustZoom(delta) {
+      const current = parseFloat(document.getElementById('zoom-range').value);
+      setZoom(current + delta);
+    }
+
+    // Toggle Accordion Panel
+    function toggleAccordion(id) {
+      const element = document.getElementById(id);
+      const isCollapsed = element.classList.contains('collapsed');
+      
+      // Close other accordions
+      document.querySelectorAll('.accordion-item').forEach(item => {
+        if (item.id !== id) {
+          item.classList.add('collapsed');
+        }
+      });
+
+      if (isCollapsed) {
+        element.classList.remove('collapsed');
+      } else {
+        element.classList.add('collapsed');
+      }
+    }
+
+    // Local Storage save/load
+    function saveDraft() {
+      localStorage.setItem('cv_forge_draft', JSON.stringify(state));
+    }
+
+    function loadDraft() {
+      const saved = localStorage.getItem('cv_forge_draft');
+      if (saved) {
+        try {
+          state = JSON.parse(saved);
+          populateForm();
+          renderCV();
+        } catch (e) {
+          console.error("Error parsing saved draft. Using empty state.", e);
+          loadSampleData(true); // fall back to sample on parse failure
+        }
+      } else {
+        // First load, load sample data so they see a beautiful result immediately
+        loadSampleData(true);
+      }
+    }
+
+    function resetForm() {
+      if (confirm('Are you sure you want to clear all CV inputs? This cannot be undone.')) {
+        state = {
+          personal: { fullName: '', jobTitle: '', email: '', phone: '', location: '', summary: '', photo: '' },
+          experience: [],
+          education: [],
+          skills: [],
+          languages: [],
+          certifications: [],
+          settings: { template: 'executive', theme: 'navy', font: 'inter', photoShape: 'circle' }
+        };
+        saveDraft();
+        populateForm();
+        renderCV();
+      }
+    }
+
+    // Load Sample Data Handler
+    document.getElementById('btn-load-sample').addEventListener('click', () => {
+      loadSampleData(false);
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', resetForm);
+
+    function loadSampleData(isInitial = false) {
+      if (isInitial || confirm('This will replace your current edits with a professional sample. Proceed?')) {
+        // Deep copy sample data
+        state = JSON.parse(JSON.stringify(sampleData));
+        saveDraft();
+        populateForm();
+        renderCV();
+      }
+    }
+
+    // Populates inputs with current state data
+    function populateForm() {
+      // Personal
+      document.getElementById('input-fullName').value = state.personal.fullName || '';
+      document.getElementById('input-jobTitle').value = state.personal.jobTitle || '';
+      document.getElementById('input-email').value = state.personal.email || '';
+      document.getElementById('input-phone').value = state.personal.phone || '';
+      document.getElementById('input-location').value = state.personal.location || '';
+      document.getElementById('input-summary').value = state.personal.summary || '';
+      
+      // Photo preview
+      const previewBox = document.getElementById('photo-preview-box');
+      const placeholder = document.getElementById('photo-preview-placeholder');
+      const removeBtn = document.getElementById('btn-remove-photo');
+      if (state.personal.photo) {
+        previewBox.innerHTML = `<img src="${state.personal.photo}" alt="Profile">`;
+        removeBtn.style.display = 'block';
+      } else {
+        previewBox.innerHTML = '';
+        previewBox.appendChild(placeholder);
+        removeBtn.style.display = 'none';
+      }
+
+      // Design Settings Btns State
+      updateCustomizerButtons();
+
+      // Dynamic Lists
+      renderExperienceBuilder();
+      renderEducationBuilder();
+      renderLanguageBuilder();
+      renderCertificationBuilder();
+
+      // Skills
+      document.getElementById('input-skills').value = state.skills.join(', ') || '';
+      
+      lucide.createIcons();
+    }
+
+    function updateCustomizerButtons() {
+      // Templates
+      document.querySelectorAll('[data-template]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-template') === state.settings.template);
+      });
+      // Colors
+      document.querySelectorAll('[data-theme]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-theme') === state.settings.theme);
+      });
+      // Fonts
+      document.querySelectorAll('[data-font]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-font') === state.settings.font);
+      });
+      // Photo Shapes
+      document.querySelectorAll('[data-shape]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-shape') === state.settings.photoShape);
+      });
+    }
+
+    // Update individual state attributes
+    function updateField(section, field, value) {
+      state[section][field] = value;
+      saveDraft();
+      renderCV();
+    }
+
+    // Photo Handler
+    function handlePhotoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      if (file.size > 2 * 1024 * 1024) {
+        alert("Maximum image size is 2MB.");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        state.personal.photo = evt.target.result;
+        saveDraft();
+        populateForm();
+        renderCV();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removePhoto() {
+      state.personal.photo = '';
+      document.getElementById('photo-file-input').value = '';
+      saveDraft();
+      populateForm();
+      renderCV();
+    }
+
+    // Customizer set states
+    function setTemplate(tpl) {
+      state.settings.template = tpl;
+      saveDraft();
+      updateCustomizerButtons();
+      renderCV();
+    }
+
+    function setTheme(th) {
+      state.settings.theme = th;
+      saveDraft();
+      updateCustomizerButtons();
+      renderCV();
+    }
+
+    function setFont(ft) {
+      state.settings.font = ft;
+      saveDraft();
+      updateCustomizerButtons();
+      renderCV();
+    }
+
+    function setPhotoShape(sh) {
+      state.settings.photoShape = sh;
+      saveDraft();
+      updateCustomizerButtons();
+      renderCV();
+    }
+
+    // Dynamic List Builders (Form rendering)
+    
+    // 1. Work Experience
+    function renderExperienceBuilder() {
+      const container = document.getElementById('experience-list-builder');
+      container.innerHTML = '';
+      
+      state.experience.forEach((item, index) => {
+        const card = document.createElement('div');
+        card.className = 'dynamic-item-card';
+        card.innerHTML = `
+          <div class="dynamic-item-card-header">
+            <span class="dynamic-item-card-title">Experience #${index + 1}</span>
+            <button class="btn-delete-item" onclick="deleteExperience('${item.id}')" title="Delete job entry">
+              <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+            </button>
+          </div>
+          <div class="form-group-row">
+            <div class="form-group">
+              <label>Company</label>
+              <input type="text" value="${item.company || ''}" placeholder="e.g. Acme Corp" oninput="updateExperience('${item.id}', 'company', this.value)">
+            </div>
+            <div class="form-group">
+              <label>Role</label>
+              <input type="text" value="${item.role || ''}" placeholder="e.g. Senior Developer" oninput="updateExperience('${item.id}', 'role', this.value)">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Dates (Start - End)</label>
+            <input type="text" value="${item.dates || ''}" placeholder="e.g. Jan 2022 - Present" oninput="updateExperience('${item.id}', 'dates', this.value)">
+          </div>
+          <div class="form-group">
+            <label>Bullet Points (One per line)</label>
+            <textarea placeholder="• Built cloud-native API backend...\n• Mentored new hires..." oninput="updateExperience('${item.id}', 'bullets', this.value)">${item.bullets || ''}</textarea>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    function addNewExperience() {
+      const newItem = {
+        id: 'exp-' + Date.now(),
+        company: '',
+        role: '',
+        dates: '',
+        bullets: ''
+      };
+      state.experience.push(newItem);
+      saveDraft();
+      renderExperienceBuilder();
+      renderCV();
+    }
+
+    function updateExperience(id, field, value) {
+      const index = state.experience.findIndex(item => item.id === id);
+      if (index !== -1) {
+        state.experience[index][field] = value;
+        saveDraft();
+        renderCV();
+      }
+    }
+
+    function deleteExperience(id) {
+      state.experience = state.experience.filter(item => item.id !== id);
+      saveDraft();
+      renderExperienceBuilder();
+      renderCV();
+    }
+
+    // 2. Education
+    function renderEducationBuilder() {
+      const container = document.getElementById('education-list-builder');
+      container.innerHTML = '';
+      
+      state.education.forEach((item, index) => {
+        const card = document.createElement('div');
+        card.className = 'dynamic-item-card';
+        card.innerHTML = `
+          <div class="dynamic-item-card-header">
+            <span class="dynamic-item-card-title">Education #${index + 1}</span>
+            <button class="btn-delete-item" onclick="deleteEducation('${item.id}')" title="Delete education entry">
+              <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+            </button>
+          </div>
+          <div class="form-group">
+            <label>Degree / Certificate</label>
+            <input type="text" value="${item.degree || ''}" placeholder="e.g. B.S. in Computer Science" oninput="updateEducation('${item.id}', 'degree', this.value)">
+          </div>
+          <div class="form-group-row">
+            <div class="form-group">
+              <label>Institution</label>
+              <input type="text" value="${item.institution || ''}" placeholder="e.g. Stanford University" oninput="updateEducation('${item.id}', 'institution', this.value)">
+            </div>
+            <div class="form-group">
+              <label>Year</label>
+              <input type="text" value="${item.year || ''}" placeholder="e.g. 2018" oninput="updateEducation('${item.id}', 'year', this.value)">
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    function addNewEducation() {
+      const newItem = {
+        id: 'edu-' + Date.now(),
+        degree: '',
+        institution: '',
+        year: ''
+      };
+      state.education.push(newItem);
+      saveDraft();
+      renderEducationBuilder();
+      renderCV();
+    }
+
+    function updateEducation(id, field, value) {
+      const index = state.education.findIndex(item => item.id === id);
+      if (index !== -1) {
+        state.education[index][field] = value;
+        saveDraft();
+        renderCV();
+      }
+    }
+
+    function deleteEducation(id) {
+      state.education = state.education.filter(item => item.id !== id);
+      saveDraft();
+      renderEducationBuilder();
+      renderCV();
+    }
+
+    // 3. Skills
+    function updateSkills(value) {
+      state.skills = value.split(',').map(s => s.trim()).filter(s => s !== '');
+      saveDraft();
+      renderCV();
+    }
+
+    // 4. Languages
+    function renderLanguageBuilder() {
+      const container = document.getElementById('languages-list-builder');
+      container.innerHTML = '';
+      
+      state.languages.forEach((item, index) => {
+        const card = document.createElement('div');
+        card.className = 'dynamic-item-card';
+        card.innerHTML = `
+          <div class="dynamic-item-card-header">
+            <span class="dynamic-item-card-title">Language #${index + 1}</span>
+            <button class="btn-delete-item" onclick="deleteLanguage('${item.id}')" title="Delete language">
+              <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+            </button>
+          </div>
+          <div class="form-group-row">
+            <div class="form-group">
+              <label>Language</label>
+              <input type="text" value="${item.name || ''}" placeholder="e.g. Spanish" oninput="updateLanguage('${item.id}', 'name', this.value)">
+            </div>
+            <div class="form-group">
+              <label>Proficiency</label>
+              <input type="text" value="${item.level || ''}" placeholder="e.g. Conversational, Native" oninput="updateLanguage('${item.id}', 'level', this.value)">
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    function addNewLanguage() {
+      const newItem = {
+        id: 'lang-' + Date.now(),
+        name: '',
+        level: ''
+      };
+      state.languages.push(newItem);
+      saveDraft();
+      renderLanguageBuilder();
+      renderCV();
+    }
+
+    function updateLanguage(id, field, value) {
+      const index = state.languages.findIndex(item => item.id === id);
+      if (index !== -1) {
+        state.languages[index][field] = value;
+        saveDraft();
+        renderCV();
+      }
+    }
+
+    function deleteLanguage(id) {
+      state.languages = state.languages.filter(item => item.id !== id);
+      saveDraft();
+      renderLanguageBuilder();
+      renderCV();
+    }
+
+    // 5. Certifications
+    function renderCertificationBuilder() {
+      const container = document.getElementById('certifications-list-builder');
+      container.innerHTML = '';
+      
+      state.certifications.forEach((item, index) => {
+        const card = document.createElement('div');
+        card.className = 'dynamic-item-card';
+        card.innerHTML = `
+          <div class="dynamic-item-card-header">
+            <span class="dynamic-item-card-title">Certification #${index + 1}</span>
+            <button class="btn-delete-item" onclick="deleteCertification('${item.id}')" title="Delete certification">
+              <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+            </button>
+          </div>
+          <div class="form-group">
+            <label>Title</label>
+            <input type="text" value="${item.title || ''}" placeholder="e.g. Certified Solutions Architect" oninput="updateCertification('${item.id}', 'title', this.value)">
+          </div>
+          <div class="form-group-row">
+            <div class="form-group">
+              <label>Authority</label>
+              <input type="text" value="${item.authority || ''}" placeholder="e.g. AWS" oninput="updateCertification('${item.id}', 'authority', this.value)">
+            </div>
+            <div class="form-group">
+              <label>Year</label>
+              <input type="text" value="${item.year || ''}" placeholder="e.g. 2024" oninput="updateCertification('${item.id}', 'year', this.value)">
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    function addNewCertification() {
+      const newItem = {
+        id: 'cert-' + Date.now(),
+        title: '',
+        authority: '',
+        year: ''
+      };
+      state.certifications.push(newItem);
+      saveDraft();
+      renderCertificationBuilder();
+      renderCV();
+    }
+
+    function updateCertification(id, field, value) {
+      const index = state.certifications.findIndex(item => item.id === id);
+      if (index !== -1) {
+        state.certifications[index][field] = value;
+        saveDraft();
+        renderCV();
+      }
+    }
+
+    function deleteCertification(id) {
+      state.certifications = state.certifications.filter(item => item.id !== id);
+      saveDraft();
+      renderCertificationBuilder();
+      renderCV();
+    }
+
+
+    // =========================================
+    //   PREVIEW LAYOUT GENERATOR (HTML INJECT)
+    // =========================================
+    function renderCV() {
+      const paper = document.getElementById('cv-preview-paper');
+      
+      // Clean previous layout classes
+      paper.className = `cv-sheet theme-${state.settings.theme} font-${state.settings.font} photo-${state.settings.photoShape}`;
+
+      let htmlContent = '';
+
+      switch (state.settings.template) {
+        case 'executive':
+          htmlContent = buildExecutiveTemplate();
+          break;
+        case 'minimalist':
+          htmlContent = buildMinimalistTemplate();
+          break;
+        case 'creative':
+          htmlContent = buildCreativeTemplate();
+          break;
+      }
+
+      paper.innerHTML = htmlContent;
+      
+      // Render Lucide icons inside the newly generated CV
+      lucide.createIcons();
+    }
+
+    // Photo placeholder fallback
+    function getPhotoHTML() {
+      if (state.personal.photo) {
+        return `<div class="photo-frame"><img src="${state.personal.photo}" alt="Profile"></div>`;
+      }
+      // Return beautiful initials placeholder
+      const initials = (state.personal.fullName || '').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'CV';
+      return `
+        <div class="photo-frame" style="background-color: var(--cv-primary-light); color: var(--cv-primary); font-weight: 700; font-size: 1.75rem; border: 1.5px solid var(--cv-primary);">
+          ${initials}
+        </div>
+      `;
+    }
+
+    // Contact Panel Generator
+    function getContactListHTML() {
+      let contactHtml = `<div class="contact-list">`;
+      if (state.personal.email) {
+        contactHtml += `<a href="mailto:${state.personal.email}" class="contact-item"><i data-lucide="mail"></i><span>${state.personal.email}</span></a>`;
+      }
+      if (state.personal.phone) {
+        contactHtml += `<a href="tel:${state.personal.phone}" class="contact-item"><i data-lucide="phone"></i><span>${state.personal.phone}</span></a>`;
+      }
+      if (state.personal.location) {
+        contactHtml += `<div class="contact-item"><i data-lucide="map-pin"></i><span>${state.personal.location}</span></div>`;
+      }
+      contactHtml += `</div>`;
+      return contactHtml;
+    }
+
+    // Skills Badges Generator
+    function getSkillsHTML() {
+      if (!state.skills || state.skills.length === 0) return '';
+      let skillsHtml = `
+        <div>
+          <div class="cv-section-title"><i data-lucide="wrench"></i>Skills</div>
+          <div class="skills-grid">
+      `;
+      state.skills.forEach(skill => {
+        skillsHtml += `<span class="skill-badge">${skill}</span>`;
+      });
+      skillsHtml += `</div></div>`;
+      return skillsHtml;
+    }
+
+    // Experience timeline builder
+    function getExperienceHTML() {
+      if (!state.experience || state.experience.length === 0) return '';
+      let expHtml = `
+        <div>
+          <div class="cv-section-title"><i data-lucide="briefcase"></i>Work Experience</div>
+          <div class="timeline">
+      `;
+      state.experience.forEach(exp => {
+        if (!exp.company && !exp.role && !exp.dates && !exp.bullets) return;
+        
+        // Split bullet points by new line
+        let bulletsHtml = '';
+        if (exp.bullets) {
+          bulletsHtml = `<ul class="timeline-details">`;
+          exp.bullets.split('\n').forEach(bullet => {
+            let line = bullet.trim();
+            if (line.startsWith('•') || line.startsWith('-')) {
+              line = line.substring(1).trim();
+            }
+            if (line) {
+              bulletsHtml += `<li>${line}</li>`;
+            }
+          });
+          bulletsHtml += `</ul>`;
+        }
+
+        expHtml += `
+          <div class="timeline-item">
+            <div class="timeline-header">
+              <div>
+                <span class="timeline-title">${exp.role || 'Role Title'}</span>
+                <div class="timeline-subtitle">${exp.company || 'Company Name'}</div>
+              </div>
+              ${exp.dates ? `<span class="timeline-date">${exp.dates}</span>` : ''}
+            </div>
+            ${bulletsHtml}
+          </div>
+        `;
+      });
+      expHtml += `</div></div>`;
+      return expHtml;
+    }
+
+    // Education timeline builder
+    function getEducationHTML() {
+      if (!state.education || state.education.length === 0) return '';
+      let eduHtml = `
+        <div>
+          <div class="cv-section-title"><i data-lucide="graduation-cap"></i>Education</div>
+          <div class="timeline">
+      `;
+      state.education.forEach(edu => {
+        if (!edu.degree && !edu.institution && !edu.year) return;
+        eduHtml += `
+          <div class="timeline-item">
+            <div class="timeline-header">
+              <div>
+                <span class="timeline-title">${edu.degree || 'Degree/Certificate'}</span>
+                <div class="timeline-subtitle">${edu.institution || 'University Name'}</div>
+              </div>
+              ${edu.year ? `<span class="timeline-date">${edu.year}</span>` : ''}
+            </div>
+          </div>
+        `;
+      });
+      eduHtml += `</div></div>`;
+      return eduHtml;
+    }
+
+    // Languages list
+    function getLanguagesHTML() {
+      if (!state.languages || state.languages.length === 0) return '';
+      let langHtml = `
+        <div>
+          <div class="cv-section-title"><i data-lucide="languages"></i>Languages</div>
+          <div class="simple-list">
+      `;
+      state.languages.forEach(lang => {
+        if (!lang.name) return;
+        langHtml += `
+          <div class="simple-item">
+            <span class="simple-item-title">${lang.name}</span>
+            ${lang.level ? `<span class="simple-item-subtitle">${lang.level}</span>` : ''}
+          </div>
+        `;
+      });
+      langHtml += `</div></div>`;
+      return langHtml;
+    }
+
+    // Certifications list
+    function getCertificationsHTML() {
+      if (!state.certifications || state.certifications.length === 0) return '';
+      let certHtml = `
+        <div>
+          <div class="cv-section-title"><i data-lucide="award"></i>Certifications</div>
+          <div class="simple-list">
+      `;
+      state.certifications.forEach(cert => {
+        if (!cert.title) return;
+        certHtml += `
+          <div class="simple-item">
+            <span class="simple-item-title">${cert.title}</span>
+            ${cert.authority || cert.year ? `<span class="simple-item-subtitle">${cert.authority || ''} ${cert.year ? `(${cert.year})` : ''}</span>` : ''}
+          </div>
+        `;
+      });
+      certHtml += `</div></div>`;
+      return certHtml;
+    }
+
+
+    /* 1. EXECUTIVE TEMPLATE TEMPLATE */
+    function buildExecutiveTemplate() {
+      return `
+        <div class="template-executive">
+          <div class="sidebar">
+            ${getPhotoHTML()}
+            
+            <div>
+              <div class="cv-section-title"><i data-lucide="phone"></i>Contact</div>
+              ${getContactListHTML()}
+            </div>
+            
+            ${getSkillsHTML()}
+            ${getLanguagesHTML()}
+            ${getCertificationsHTML()}
+          </div>
+          <div class="main-content">
+            <div>
+              <h1>${state.personal.fullName || 'Your Name'}</h1>
+              <div class="job-title" style="margin-top: 0.25rem;">${state.personal.jobTitle || 'Professional Title'}</div>
+              ${state.personal.summary ? `<p style="margin-top: 1rem; font-size: 0.875rem; color: var(--cv-text); text-align: justify;">${state.personal.summary}</p>` : ''}
+            </div>
+            
+            ${getExperienceHTML()}
+            ${getEducationHTML()}
+          </div>
+        </div>
+      `;
+    }
+
+    /* 2. MINIMALIST TEMPLATE TEMPLATE */
+    function buildMinimalistTemplate() {
+      // Horizontal contacts list
+      let contactListH = '';
+      if (state.personal.email || state.personal.phone || state.personal.location) {
+        contactListH = `<div class="contact-horizontal">`;
+        if (state.personal.email) contactListH += `<a href="mailto:${state.personal.email}">${state.personal.email}</a>`;
+        if (state.personal.phone) {
+          if (state.personal.email) contactListH += `<span>•</span>`;
+          contactListH += `<a href="tel:${state.personal.phone}">${state.personal.phone}</a>`;
+        }
+        if (state.personal.location) {
+          if (state.personal.email || state.personal.phone) contactListH += `<span>•</span>`;
+          contactListH += `<span>${state.personal.location}</span>`;
+        }
+        contactListH += `</div>`;
+      }
+
+      // Sidebar content stack for bottom minimalist
+      const columnsGrid = `
+        <div style="display: grid; grid-template-columns: 138mm 62mm; gap: 2rem; margin-top: 1.5rem;">
+          <div style="display: flex; flex-direction: column; gap: 2.25rem;">
+            ${getExperienceHTML()}
+            ${getEducationHTML()}
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 2.25rem;">
+            ${getSkillsHTML()}
+            ${getLanguagesHTML()}
+            ${getCertificationsHTML()}
+          </div>
+        </div>
+      `;
+
+      return `
+        <div class="template-minimalist">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 0.5rem;">
+            ${getPhotoHTML()}
+            <div style="text-align: center;">
+              <h1>${state.personal.fullName || 'Your Name'}</h1>
+              <div class="job-title" style="margin-top: 0.25rem;">${state.personal.jobTitle || 'Professional Title'}</div>
+            </div>
+          </div>
+          
+          ${contactListH}
+          
+          ${state.personal.summary ? `
+            <div>
+              <div class="cv-section-title"><i data-lucide="user"></i>Professional Summary</div>
+              <p style="font-size: 0.875rem; color: var(--cv-text); text-align: justify; line-height: 1.6;">${state.personal.summary}</p>
+            </div>
+          ` : ''}
+
+          ${columnsGrid}
+        </div>
+      `;
+    }
+
+    /* 3. CREATIVE TEMPLATE TEMPLATE */
+    function buildCreativeTemplate() {
+      // Inline contact block for header
+      let contactHeader = '';
+      if (state.personal.email || state.personal.phone || state.personal.location) {
+        contactHeader = `<div class="banner-contact-grid">`;
+        if (state.personal.email) {
+          contactHeader += `<div class="banner-contact-item"><i data-lucide="mail"></i><span>${state.personal.email}</span></div>`;
+        }
+        if (state.personal.phone) {
+          contactHeader += `<div class="banner-contact-item"><i data-lucide="phone"></i><span>${state.personal.phone}</span></div>`;
+        }
+        if (state.personal.location) {
+          contactHeader += `<div class="banner-contact-item"><i data-lucide="map-pin"></i><span>${state.personal.location}</span></div>`;
+        }
+        contactHeader += `</div>`;
+      }
+
+      return `
+        <div class="template-creative">
+          <div class="header-banner">
+            <div class="header-banner-left">
+              <h1>${state.personal.fullName || 'Your Name'}</h1>
+              <div class="job-title">${state.personal.jobTitle || 'Professional Title'}</div>
+              ${contactHeader}
+            </div>
+            <div class="header-banner-right">
+              ${getPhotoHTML()}
+            </div>
+          </div>
+          <div class="bottom-section">
+            <div class="left-col">
+              ${getSkillsHTML()}
+              ${getLanguagesHTML()}
+              ${getCertificationsHTML()}
+            </div>
+            <div class="right-col">
+              ${state.personal.summary ? `
+                <div>
+                  <div class="cv-section-title"><i data-lucide="user"></i>Profile</div>
+                  <p style="font-size: 0.875rem; color: var(--cv-text); text-align: justify;">${state.personal.summary}</p>
+                </div>
+              ` : ''}
+              
+              ${getExperienceHTML()}
+              ${getEducationHTML()}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+
+    // =========================================
+    //   PDF GENERATOR CONTROLLER
+    // =========================================
+    function downloadPDF() {
+      const activeTemplate = state.settings.template;
+      const activeTheme = state.settings.theme;
+      const activeFont = state.settings.font;
+      const activePhotoShape = state.settings.photoShape;
+      
+      const hiddenContainer = document.getElementById('pdf-hidden-container');
+      hiddenContainer.innerHTML = ''; // reset
+
+      // Clone original element to the hidden render engine (prevents scale transformations issues)
+      const clone = document.createElement('div');
+      clone.className = `cv-sheet theme-${activeTheme} font-${activeFont} photo-${activePhotoShape}`;
+      clone.style.width = '210mm';
+      clone.style.minHeight = '297mm';
+      clone.style.boxShadow = 'none';
+      clone.style.transform = 'none';
+      clone.style.position = 'relative';
+
+      // Build structure manually so all icons are processed properly
+      switch (activeTemplate) {
+        case 'executive':
+          clone.innerHTML = buildExecutiveTemplate();
+          break;
+        case 'minimalist':
+          clone.innerHTML = buildMinimalistTemplate();
+          break;
+        case 'creative':
+          clone.innerHTML = buildCreativeTemplate();
+          break;
+      }
+
+      hiddenContainer.appendChild(clone);
+      lucide.createIcons(); // Process SVG vectors inside the clone
+
+      // Configure pdf settings
+      const userNameClean = (state.personal.fullName || 'CV').replace(/[^a-z0-9]/gi, '_').toLowerCase();
+      const filename = `${userNameClean}_resume.pdf`;
+
+      const options = {
+        margin: 0,
+        filename: filename,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { 
+          scale: 2, 
+          useCORS: true, 
+          letterRendering: true,
+          scrollX: 0,
+          scrollY: 0
+        },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+
+      // Run PDF exporter
+      html2pdf()
+        .from(clone)
+        .set(options)
+        .save()
+        .then(() => {
+          hiddenContainer.innerHTML = ''; // Clean up after render completes
+        })
+        .catch(err => {
+          console.error("PDF generation failed: ", err);
+          alert("Something went wrong exporting PDF. Try printing to PDF via the Print Dialog button.");
+        });
+    }
+  </script>
+</body>
+</html>
